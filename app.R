@@ -1093,8 +1093,8 @@ server <- function(input, output, session) {
       c(
         "Test" = "Two-sided Spearman rank correlation",
         "Counties" = comma(nrow(manufacturing_counties)),
-        "Spearman rho" = number(test$estimate, accuracy = 0.001),
-        "Test statistic (S)" = comma(test$statistic, accuracy = 1),
+        "Spearman rho" = number(unname(test$estimate), accuracy = 0.001),
+        "Test statistic (S)" = comma(unname(test$statistic), accuracy = 1),
         "p-value" = format.pval(test$p.value, digits = 3),
         "Decision at alpha = 0.05" = if (reject_null) "Reject H0" else "Fail to reject H0",
         "Conclusion" = if (reject_null) {
