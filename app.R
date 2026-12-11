@@ -508,6 +508,9 @@ ui <- dashboardPage(
           height: auto !important;
           display: block;
         }
+        #chart_2 img {
+          min-width: 0;
+        }
       ")),
       tags$script(HTML("
         $(document).on('click', '.sidebar-toggle', function() {
@@ -558,8 +561,13 @@ ui <- dashboardPage(
             status = "warning", solidHeader = TRUE, width = 6,
             p(
               "For QCEW, we kept county industry records in the 50 states and D.C. with positive pay, employment, and location counts.",
-              "For OEWS, we kept detailed production occupations with reported median pay and matched occupations reported in all three metros.",
-              "Missing values are counted before those filters. Some checks overlap."
+              "The Tab 2 employment filter keeps counties at or above the selected minimum number of manufacturing jobs.",
+              "At the default of zero, all eligible counties in the selected states are included."
+            ),
+            p(
+              "The download script converts OEWS suppression and top-coding markers to missing values (NA) when it reads numeric fields.",
+              "The wage comparison uses detailed production occupations with reported median pay in all three metros.",
+              "The audit counts missing values across detailed occupations before filtering to those metros. Some checks overlap."
             ),
             tableOutput("audit_table")
           ),
@@ -593,6 +601,7 @@ ui <- dashboardPage(
             plotOutput("chart_1", height = 340),
             p(
               "Michigan had the largest gap in the full three-state comparison. Its employment-weighted wage was 23.6% above its county median.",
+              "About 71% of Michigan's reported manufacturing jobs were in the highest-wage quarter of its reporting counties. Giving those counties more weight pulls the statewide average toward their higher wages.",
               style = "margin-top: 8px; color: #4a5568;"
             ),
             p(
@@ -936,7 +945,8 @@ server <- function(input, output, session) {
       facet_wrap(vars(state_abbr), nrow = 1, labeller = as_labeller(state_names)) +
       scale_fill_manual(values = state_colors, guide = "none") +
       scale_x_continuous(
-        labels = label_dollar(), breaks = breaks_pretty(n = 3),
+        labels = label_dollar(scale = 1 / 1000, suffix = "k"),
+        breaks = breaks_pretty(n = 2),
         guide = guide_axis(check.overlap = TRUE)
       ) +
       scale_y_continuous(breaks = breaks_pretty(n = 4)) +
@@ -946,7 +956,8 @@ server <- function(input, output, session) {
         x = "Average weekly wage (USD)", y = "Counties",
         caption = "Source: U.S. Bureau of Labor Statistics (QCEW, 2024)"
       ) +
-      theme_bls(11)
+      theme_bls(11) +
+      theme(panel.spacing.x = grid::unit(12, "pt"))
   }, res = 96)
 
   output$chart_3 <- renderPlot({
@@ -1338,7 +1349,8 @@ server <- function(input, output, session) {
   output$lm_resid_note <- renderText({
     sprintf(
       paste(
-        "Residuals fall on both sides of zero, with a wider spread around fitted wages of $1,300 to $1,400.",
+        "The residual smoother bends slightly around zero, suggesting mild curvature remains in the wage relationship.",
+        "Residuals are more spread out around fitted wages of $1,300 to $1,400.",
         "One county was %s above its fitted wage.",
         "Local differences, such as industry mix and access to metro labor markets, may explain some of the remaining variation."
       ),
